@@ -743,6 +743,19 @@ public class HttpResponseDecoderTest {
     }
 
     @Test
+    public void testChunkedNotLastInTransferEncoding() {
+        String responseStr = "HTTP/1.1 200 OK\r\n" +
+                "Transfer-Encoding: chunked, identity\r\n\r\n" +
+                "0\r\n\r\n";
+        EmbeddedChannel channel = new EmbeddedChannel(new HttpResponseDecoder());
+        assertTrue(channel.writeInbound(Unpooled.copiedBuffer(responseStr, CharsetUtil.US_ASCII)));
+        HttpResponse response = channel.readInbound();
+        assertTrue(response.decoderResult().isFailure());
+        assertThat(response.decoderResult().cause()).isInstanceOf(IllegalArgumentException.class);
+        assertFalse(channel.finish());
+    }
+
+    @Test
     public void testContentLengthHeaderAndChunkedHttp11() {
         String responseStr = "HTTP/1.1 200 OK\r\n" +
                 "Connection: close\r\n" +
